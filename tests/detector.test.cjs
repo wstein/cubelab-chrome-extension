@@ -1032,6 +1032,39 @@ test("CubeLab hashes and widget setups round-trip the orbit64v2 parameter", () =
   assert.equal(moves.get("orbit64v2"), "AAAAA");
   assert.equal(moves.get("alg"), null);
 });
+test("a CubeLab token link keeps the move notation settings", () => {
+  const token = "A".repeat(27);
+  const linked = D.readCubeLabHash(
+    `https://wstein.github.io/cubelab/#size=4&orbit64v2=${token}&moves=r&lowercase=InnerSlice&dialect=Sse`,
+  );
+  assert.equal(linked.notation, token);
+  assert.equal(linked.size, 4);
+  assert.equal(linked.moves, "r");
+  assert.equal(linked.lowercaseMode, "InnerSlice");
+  assert.equal(linked.dialect, "Sse");
+  const again = new URLSearchParams(
+    new URL(
+      D.makeURL(linked, { ...D.DEFAULTS, lowercaseMode: "Wide" }),
+    ).hash.slice(1),
+  );
+  assert.equal(again.get("orbit64v2"), token);
+  assert.equal(again.get("moves"), "r");
+  assert.equal(again.get("lowercase"), "InnerSlice");
+  assert.equal(again.get("dialect"), "Sse");
+  const wide = D.readCubeLabHash(
+    `https://wstein.github.io/cubelab/#size=4&orbit64v2=${token}&moves=r`,
+  );
+  assert.equal(wide.lowercaseMode, "Wide");
+  assert.equal(wide.dialect, undefined);
+  const wideAgain = new URLSearchParams(
+    new URL(
+      D.makeURL(wide, { ...D.DEFAULTS, lowercaseMode: "InnerSlice" }),
+    ).hash.slice(1),
+  );
+  assert.equal(wideAgain.get("moves"), "r");
+  assert.equal(wideAgain.get("lowercase"), null);
+  assert.equal(wideAgain.get("dialect"), null);
+});
 
 test("Orbit64 V2 token must end at whitespace or sentence punctuation", () => {
   for (const text of [
