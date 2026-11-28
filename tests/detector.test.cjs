@@ -274,9 +274,13 @@ test("coordinate state lengths and ranges", () => {
   );
   assert.equal(D.coordinates(two.replace("0 1", "0 0")), null);
 });
-test("Orbit64 requires an explicit label for automatic detection", () => {
-  assert.equal(detect("Orbit64: AAAAA")[0].size, 2);
+test("a retired Orbit64 label and an unlabeled token are not states", () => {
+  assert.equal(detect("Orbit64: AAAAA").length, 0);
+  assert.equal(detect("Orbit64: AAAAAAAAAAAA").length, 0);
+  assert.equal(detect("Orbit64: Dummy").length, 0);
   assert.equal(detect("AAAAA").length, 0);
+  for (const width of [5, 12, 27, 43, 66, 90])
+    assert.equal(detect("A".repeat(width)).length, 0, String(width));
 });
 
 test("compact repeated groups retain their full expression and offsets", () => {
@@ -921,26 +925,85 @@ test("Orbit64 V2 tokens outside every registry range are not detected", () => {
   // Entry 0 holds 3674160 states, so the value 3674160 is "OBAw" and is unallocated.
   assert.equal(detect("orbit64v2: OBAw").length, 0);
 });
-test("Orbit64 V1 labeled tokens behave as before next to V2", () => {
-  const [hit] = detect("Orbit64: AAAAAAAAAAAA");
-  assert.equal(hit.format, "Orbit64 candidate");
-  assert.equal(hit.size, 3);
-  assert.equal(hit.source, "AAAAAAAAAAAA");
-  assert.equal(detect("Orbit64: Dummy")[0].size, 2);
-  assert.equal(detect("Orbit64: AAAA").length, 0);
+test("a retired Orbit64 label beside a V2 label keeps only the V2 token", () => {
   const both = detect("Orbit64: AAAAA and orbit64v2: AAAAA");
   assert.deepEqual(
     both.map((r) => r.format),
-    ["Orbit64 candidate", "Orbit64 V2 candidate"],
+    ["Orbit64 V2 candidate"],
   );
 });
-test("Orbit64 V2 candidates go to CubeLab with their label like other states", () => {
+test("Orbit64 V2 candidates use the orbit64v2 hash parameter", () => {
   const [hit] = detect("orbit64v2: AAAAA");
   const url = new URL(D.makeURL(hit));
   const params = new URLSearchParams(url.hash.slice(1));
   assert.equal(url.origin + url.pathname, "https://wstein.github.io/cubelab/");
-  assert.equal(params.get("alg"), "orbit64v2: AAAAA");
+  assert.equal(params.get("orbit64v2"), "AAAAA");
+  assert.equal(params.get("alg"), null);
   assert.equal(params.get("size"), "2");
+  const followed = detect(
+    "https://wstein.github.io/cubelab/#orbit64v2=AAAAA&moves=R+U",
+  );
+  assert.equal(followed[0].notation, "AAAAA");
+  assert.equal(followed[0].format, "Orbit64 V2 candidate");
+  const custom = new URL(
+    D.makeURL(hit, {
+      ...D.DEFAULTS,
+      algTemplate: "https://example.com/cube?q={notation}",
+    }),
+  );
+  assert.equal(custom.searchParams.get("q"), "orbit64v2: AAAAA");
+  assert.equal(custom.hash, "");
+});
+test("CubeLab hashes and widget setups round-trip the orbit64v2 parameter", () => {
+  const linked = D.readCubeLabHash(
+    "https://wstein.github.io/cubelab/#size=5&orbit64v2=AAAAA&moves=R+U",
+  );
+  assert.equal(linked.notation, "AAAAA");
+  assert.equal(linked.size, 2);
+  const again = new URLSearchParams(new URL(D.makeURL(linked)).hash.slice(1));
+  assert.equal(again.get("orbit64v2"), "AAAAA");
+  assert.equal(again.get("alg"), null);
+  assert.equal(D.readCubeLabHash("#orbit64v2=AAAAA").notation, "AAAAA");
+  assert.equal(D.readCubeLabHash("orbit64v2=AAAAA").size, 2);
+  assert.equal(D.readCubeLabHash("https://example.com/#orbit64v2=AAAAA"), null);
+  assert.equal(D.readCubeLabHash("#alg=R2"), null);
+  assert.equal(D.readCubeLabHash("#orbit64v2=OBAw"), null);
+  assert.equal(D.readCubeLabHash("not a link"), null);
+  assert.equal(D.readCubeLabHash(null), null);
+  assert.equal(D.readCubeLabHash("https://%"), null);
+  assert.equal(
+    D.readCubeLabHash("https://wstein.github.io/other#orbit64v2=AAAAA"),
+    null,
+  );
+  assert.equal(D.orbit64V2Token(null), null);
+  assert.equal(D.setupToken(null), null);
+  assert.equal(D.orbit64V2Token("orbit64v2: AAAAA"), "AAAAA");
+  assert.equal(D.orbit64V2Token("orbit64v2:"), "");
+  assert.equal(D.orbit64V2Token("R U"), null);
+  assert.deepEqual(D.setupToken("orbit64v2: AAAAA"), {
+    token: "AAAAA",
+    size: 2,
+    id: 1,
+    model: "color",
+    pose: "framed",
+  });
+  assert.equal(D.setupToken("R U F"), null);
+  assert.equal(D.setupToken("orbit64v2:"), false);
+  assert.equal(D.setupToken("orbit64v2: OBAw"), false);
+  const moves = new URLSearchParams(
+    new URL(
+      D.makeURL({
+        kind: "moves",
+        notation: "R U F",
+        source: "R U F",
+        size: 2,
+        setupOrbit64: "AAAAA",
+      }),
+    ).hash.slice(1),
+  );
+  assert.equal(moves.get("moves"), "R U F");
+  assert.equal(moves.get("orbit64v2"), "AAAAA");
+  assert.equal(moves.get("alg"), null);
 });
 
 test("Orbit64 V2 token must end at whitespace or sentence punctuation", () => {

@@ -231,7 +231,9 @@
       match.kind === "moves"
         ? `${match.size}×${match.size}${match.format === "SSE" ? " SSE" : ""} moves`
         : match.kind === "state"
-          ? `${match.size}×${match.size} state`
+          ? match.format === "Orbit64 V2 candidate"
+            ? `${match.size}×${match.size} Orbit64`
+            : `${match.size}×${match.size} state`
           : match.format === "SSE"
             ? `${match.size}×${match.size} SSE cycles`
             : "cycles";
@@ -538,7 +540,10 @@
     const setup = widget.getAttribute("experimental-setup-alg");
     if (setup) {
       if (setup.length > 8000) return null;
-      if (match.format === "SSE") {
+      const token = D.setupToken(setup);
+      if (token === false || (token && token.size !== match.size)) return null;
+      if (token) match.setupOrbit64 = token.token;
+      else if (match.format === "SSE") {
         const parsed = D.parseSse(setup, match.size);
         if (!parsed) return null;
         match.setup = setup;
