@@ -14,6 +14,10 @@
     algTemplate: "https://wstein.github.io/cubelab/#alg={notation}",
   });
   const orbit64v2 = root.CubeLabOrbit64V2 || require("./orbit64v2.js");
+  // Framed color widths CubeLab imports for sizes 2 through 5.
+  const cubeLabWidths = { 2: 5, 3: 12, 4: 27, 5: 42 };
+  const canOpenInCubeLab = (entry, token) =>
+    entry?.model === "color" && cubeLabWidths[entry.n] === token.length;
   const MAX = 2000;
   const cleanWhitespace = (source) => source.replace(/\s+/gu, " ").trim();
   const normalize = (s) =>
@@ -636,12 +640,12 @@
     // Orbit64 V2 is selected only by the label `orbit64v2:` or `orbit64v2=`.
     // An unlabeled token, or the retired `Orbit64:` label, is not a state.
     // The token must end at whitespace, sentence punctuation, or the next
-    // hash parameter, and its value must fall in a registry range.
+    // hash parameter, and CubeLab must be able to import it.
     for (const m of text.matchAll(
       /\borbit64v2\s*[:=]\s*([A-Za-z0-9_-]+)(?=[.,;:!?)\]}"'’”]*(?:\s|$|&))/gi,
     )) {
       const entry = orbit64v2.lookup(m[1]);
-      if (entry)
+      if (canOpenInCubeLab(entry, m[1]))
         add(m.index, m.index + m[0].length, {
           kind: "state",
           format: "Orbit64 V2 candidate",
@@ -850,14 +854,14 @@
   /**
    * A widget setup that is an Orbit64 V2 token.
    * Null means the setup is not labeled. False means the label is present
-   * and the token is not in a registry range.
+   * and CubeLab cannot import the token.
    */
   function setupToken(setup) {
     const labeled = orbit64V2Token(setup);
     if (labeled === null) return null;
     if (!labeled) return false;
     const entry = orbit64v2.lookup(labeled);
-    if (!entry) return false;
+    if (!canOpenInCubeLab(entry, labeled)) return false;
     return {
       token: labeled,
       size: entry.n,
@@ -867,7 +871,7 @@
     };
   }
   /**
-   * A CubeLab link or hash whose `orbit64v2` parameter is a registry token.
+   * A CubeLab link or hash whose `orbit64v2` parameter CubeLab can import.
    * The cube size is the registry size of that token.
    */
   function readCubeLabHash(value) {
@@ -894,7 +898,7 @@
     if (!params.has("orbit64v2")) return null;
     const token = params.get("orbit64v2") ?? "";
     const entry = orbit64v2.lookup(token);
-    if (!entry) return null;
+    if (!canOpenInCubeLab(entry, token)) return null;
     return {
       kind: "state",
       format: "Orbit64 V2 candidate",
@@ -912,6 +916,7 @@
     cleanWhitespace,
     normalize,
     orbit64V2Token,
+    canOpenInCubeLab,
     setupToken,
     readCubeLabHash,
     parseMoves,

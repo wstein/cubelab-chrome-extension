@@ -23,9 +23,9 @@ text or the tester input. Parsing below is only for detection and metadata.
 | Complete ACube positional states                                | Recognize 12 distinct edges + 8 distinct corners                               |
 | `cp: …; co: …` with optional `ep: …; eo: …`                     | Check coordinate lengths, ranges and permutation uniqueness                    |
 | `Orbit64: …`, or an unlabeled token of a former V1 width        | Not recognized. Widths 5, 12, 27, 43, 66, and 90 are not a state by themselves |
-| Explicitly labeled `orbit64v2: …` (or `=`)                      | Match a V2 registry range; link with CubeLab's `orbit64v2` hash parameter      |
+| Explicitly labeled `orbit64v2: …` (or `=`)                      | Link when CubeLab can import it: color lengths 5, 12, 27, or 42                |
 
-Orbit64 V2 tokens are never detected without their `orbit64v2:` or `orbit64v2=` label. A labeled token is reported as `Orbit64 V2 candidate` only when its length and value fall in a registry range (`FORMAT-V2.md` in flix-orbit64; cube sizes 2–15); nothing is decoded here. On the default CubeLab host the link is `#orbit64v2=<token>`, with the cube size of the registry entry. The token characters are not rewritten. A custom destination still receives the labeled text through `{notation}`.
+Orbit64 V2 tokens are never detected without their `orbit64v2:` or `orbit64v2=` label. A labeled token is reported as `Orbit64 V2 candidate` only when it is a color token CubeLab imports, lengths 5, 12, 27, and 42 for sizes 2×2 through 5×5. A canonical token such as `AAAA`, a picture token, or a larger size is not linked. Nothing is decoded here. On the default CubeLab host the link is `#orbit64v2=<token>`. The token characters are not rewritten. A custom destination receives that same labeled text through `{notation}`.
 
 State detection does **not** prove physical solvability. Numbered SSE wing/centre cycles are detected on 4×4/5×5 and sent unchanged to Setup. See [SSE_NOTATION.md](SSE_NOTATION.md) for supported indices and a known upstream cycle-application bug in CubeLab `07911e6`. Marked-centre orientations are preserved as metadata, not rendered as logo rotations.
 

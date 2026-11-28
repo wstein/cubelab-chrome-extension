@@ -862,6 +862,32 @@ const v2pose = (id) => ((id < 6 ? id : id - 6) & 1 ? "framed" : "canonical");
 test("Orbit64 V2 reference vectors are detected only with the orbit64v2 label", () => {
   for (const [id, token] of v2vectors) {
     const label = `orbit64v2: ${token}`;
+    const opens = D.canOpenInCubeLab(
+      { n: v2size(id), model: v2model(id) },
+      token,
+    );
+    for (const found of [D.detect(token), detect(token)])
+      assert.equal(
+        found.some((r) => /^Orbit64/.test(r.format ?? "")),
+        false,
+        `unlabeled entry ${id}`,
+      );
+    assert.equal(
+      detect(`Orbit64: ${token}`).some(
+        (r) => r.format === "Orbit64 V2 candidate",
+      ),
+      false,
+    );
+    if (!opens) {
+      assert.equal(
+        detect(`See ${label} here.`).some(
+          (r) => r.format === "Orbit64 V2 candidate",
+        ),
+        false,
+        `entry ${id}`,
+      );
+      continue;
+    }
     const [hit, ...rest] = detect(`See ${label} here.`);
     assert.equal(rest.length, 0, `entry ${id}`);
     assert.equal(hit.kind, "state");
@@ -876,18 +902,6 @@ test("Orbit64 V2 reference vectors are detected only with the orbit64v2 label", 
     assert.equal(hit.source, label);
     assert.equal(hit.start, 4);
     assert.equal(hit.end, 4 + label.length);
-    for (const found of [D.detect(token), detect(token)])
-      assert.equal(
-        found.some((r) => /^Orbit64/.test(r.format ?? "")),
-        false,
-        `unlabeled entry ${id}`,
-      );
-    assert.equal(
-      detect(`Orbit64: ${token}`).some(
-        (r) => r.format === "Orbit64 V2 candidate",
-      ),
-      false,
-    );
   }
 });
 test("Orbit64 V2 label accepts case and both separators", () => {
@@ -931,6 +945,16 @@ test("a retired Orbit64 label beside a V2 label keeps only the V2 token", () => 
     both.map((r) => r.format),
     ["Orbit64 V2 candidate"],
   );
+});
+test("CubeLab links the framed 2×2 token and not the canonical one", () => {
+  assert.equal(D.canOpenInCubeLab(null, "AAAA"), false);
+  assert.equal(D.canOpenInCubeLab({ n: 2, model: "picture" }, "AAAAA"), false);
+  assert.equal(detect("orbit64v2: AAAA").length, 0);
+  assert.equal(detect("orbit64v2: AAAAA")[0].notation, "AAAAA");
+  assert.equal(D.readCubeLabHash("#orbit64v2=AAAA"), null);
+  assert.equal(D.readCubeLabHash("#orbit64v2=AAAAA").notation, "AAAAA");
+  assert.equal(D.setupToken("orbit64v2: AAAA"), false);
+  assert.equal(D.setupToken("orbit64v2: AAAAA").token, "AAAAA");
 });
 test("Orbit64 V2 candidates use the orbit64v2 hash parameter", () => {
   const [hit] = detect("orbit64v2: AAAAA");
@@ -1021,16 +1045,16 @@ test("Orbit64 V2 token must end at whitespace or sentence punctuation", () => {
       text,
     );
   for (const text of [
-    "orbit64v2: AAAA.",
-    "orbit64v2: AAAA,",
-    "(orbit64v2: AAAA)",
-    "orbit64v2: AAAA. Next",
-    "see orbit64v2: AAAA!\n",
-    "orbit64v2: AAAA",
+    "orbit64v2: AAAAA.",
+    "orbit64v2: AAAAA,",
+    "(orbit64v2: AAAAA)",
+    "orbit64v2: AAAAA. Next",
+    "see orbit64v2: AAAAA!\n",
+    "orbit64v2: AAAAA",
   ]) {
     const [hit] = detect(text);
     assert.equal(hit.format, "Orbit64 V2 candidate", text);
-    assert.equal(hit.notation, "AAAA");
-    assert.equal(hit.source, "orbit64v2: AAAA");
+    assert.equal(hit.notation, "AAAAA");
+    assert.equal(hit.source, "orbit64v2: AAAAA");
   }
 });
