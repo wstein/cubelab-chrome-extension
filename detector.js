@@ -834,6 +834,7 @@
         params.delete("alg");
         params.set("orbit64v2", result.notation);
       }
+      if (result.moves != null) params.set("moves", result.moves);
       if (result.dialect) params.set("dialect", result.dialect);
       if (
         (result.lowercaseMode || settings.lowercaseMode) === "InnerSlice" &&
@@ -899,6 +900,7 @@
     const token = params.get("orbit64v2") ?? "";
     const entry = orbit64v2.lookup(token);
     if (!canOpenInCubeLab(entry, token)) return null;
+    const moves = params.get("moves");
     return {
       kind: "state",
       format: "Orbit64 V2 candidate",
@@ -907,6 +909,7 @@
       size: entry.n,
       confidence: "medium",
       orbit64v2: { id: entry.id, model: entry.model, pose: entry.pose },
+      ...(moves != null ? { moves } : {}),
       start: 0,
       end: trimmed.length,
     };
