@@ -873,7 +873,9 @@
   }
   /**
    * A CubeLab link or hash whose `orbit64v2` parameter CubeLab can import.
-   * The cube size is the registry size of that token.
+   * The cube size is the registry size of that token. Move text keeps the
+   * link's `lowercase` and `dialect`, ahead of the extension's settings.
+   * A link with no `lowercase` parameter stays CubeLab's Wide default.
    */
   function readCubeLabHash(value) {
     if (typeof value !== "string") return null;
@@ -901,6 +903,7 @@
     const entry = orbit64v2.lookup(token);
     if (!canOpenInCubeLab(entry, token)) return null;
     const moves = params.get("moves");
+    const dialect = params.get("dialect");
     return {
       kind: "state",
       format: "Orbit64 V2 candidate",
@@ -910,6 +913,11 @@
       confidence: "medium",
       orbit64v2: { id: entry.id, model: entry.model, pose: entry.pose },
       ...(moves != null ? { moves } : {}),
+      // Explicit so a site preference cannot rewrite an imported link.
+      // CubeLab reads any value other than InnerSlice as Wide.
+      lowercaseMode:
+        params.get("lowercase") === "InnerSlice" ? "InnerSlice" : "Wide",
+      ...(dialect ? { dialect } : {}),
       start: 0,
       end: trimmed.length,
     };

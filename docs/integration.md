@@ -25,7 +25,7 @@ Moves go to `/cubelab/workbench#moves=…`; states/cycles go to `/cubelab/#alg=�
 
 A token labeled `orbit64v2: <token>` (or `=`) is sent as `#orbit64v2=<token>`, for example `#orbit64v2=AAAAA`, only when CubeLab can import it: a color token whose length is 5, 12, 27, or 42 (framed 2×2 through 5×5). A canonical token such as `AAAA`, a picture token, or a larger size is not linked. The parameter value is the token, not the label. `alg` is omitted, so a V2 token is not placed in the setup field that CubeLab also uses for moves. The `size` fragment parameter carries the registry cube size when it is not 3. A widget setup with the same label uses `orbit64v2` instead of `alg`. A labeled setup whose token is not in a registry range, or whose size differs from the moves, suppresses the link.
 
-`readCubeLabHash` reads that parameter back from a `https://wstein.github.io/cubelab` URL or from a raw `#orbit64v2=` hash, and keeps a `moves` parameter on the link it builds. The notation tester uses it before the ordinary detector. CubeLab's own hash reader treats a present `orbit64v2` parameter as the setup and ignores `alg`.
+`readCubeLabHash` reads that parameter back from a `https://wstein.github.io/cubelab` URL or from a raw `#orbit64v2=` hash, and keeps `moves`, `lowercase`, and `dialect` on the link it builds. Those notation settings outrank the extension's own. A link with no `lowercase` parameter stays CubeLab's Wide default. The notation tester uses it before the ordinary detector. CubeLab's own hash reader treats a present `orbit64v2` parameter as the setup and ignores `alg`.
 
 ## CubeLab self-exclusion
 
