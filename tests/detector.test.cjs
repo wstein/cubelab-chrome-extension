@@ -980,13 +980,16 @@ test("Orbit64 V2 candidates use the orbit64v2 hash parameter", () => {
 });
 test("CubeLab hashes and widget setups round-trip the orbit64v2 parameter", () => {
   const linked = D.readCubeLabHash(
-    "https://wstein.github.io/cubelab/#size=5&orbit64v2=AAAAA&moves=R+U",
+    "https://wstein.github.io/cubelab/#size=2&orbit64v2=AAAAA&moves=R+U",
   );
   assert.equal(linked.notation, "AAAAA");
   assert.equal(linked.size, 2);
+  assert.equal(linked.moves, "R U");
   const again = new URLSearchParams(new URL(D.makeURL(linked)).hash.slice(1));
   assert.equal(again.get("orbit64v2"), "AAAAA");
   assert.equal(again.get("alg"), null);
+  assert.equal(again.get("moves"), "R U");
+  assert.equal(again.get("size"), "2");
   assert.equal(D.readCubeLabHash("#orbit64v2=AAAAA").notation, "AAAAA");
   assert.equal(D.readCubeLabHash("orbit64v2=AAAAA").size, 2);
   assert.equal(D.readCubeLabHash("https://example.com/#orbit64v2=AAAAA"), null);
