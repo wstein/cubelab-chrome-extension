@@ -448,6 +448,26 @@ test("mixed galleries respect local sizes, including 6x6 and 7x7, and skip out-o
     x.dom.window.close();
   }
 });
+test("an Orbit64 V2 label and a matching widget setup use the orbit64v2 parameter", async () => {
+  const x = await setup(
+    '<p>See orbit64v2: AAAAA.</p><twisty-player puzzle="2x2x2" alg="R U F" experimental-setup-alg="orbit64v2: AAAAA"></twisty-player><twisty-player puzzle="3x3x3" alg="R U F" experimental-setup-alg="orbit64v2: AAAAA"></twisty-player>',
+    { badgeStyle: "classic" },
+  );
+  try {
+    assert.equal(links(x).length, 2);
+    const state = new URLSearchParams(new URL(links(x)[0].href).hash.slice(1));
+    assert.equal(state.get("orbit64v2"), "AAAAA");
+    assert.equal(state.get("alg"), null);
+    assert.equal(state.get("size"), "2");
+    assert.match(links(x)[0].getAttribute("aria-label"), /2×2 Orbit64/);
+    const setup = new URLSearchParams(new URL(links(x)[1].href).hash.slice(1));
+    assert.equal(setup.get("orbit64v2"), "AAAAA");
+    assert.equal(setup.get("moves"), "R U F");
+    assert.equal(setup.get("alg"), null);
+  } finally {
+    x.dom.window.close();
+  }
+});
 test("Ruwix data-alg cards and Twizzle setup get useful links", async () => {
   const x = await setup(
     '<div data-alg="M2 E2 S2">Checkerboard</div><twisty-player puzzle="4x4x4" alg="Rw U Rw′" experimental-setup-alg="R U"></twisty-player>',

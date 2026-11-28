@@ -633,27 +633,12 @@
       if (options.size && result.minSize > options.size) return;
       found.push({ ...result, start, end, source: text.slice(start, end) });
     }
-    // Orbit64 is only autodetected with an explicit label, never arbitrary short IDs.
+    // Orbit64 V2 is selected only by the label `orbit64v2:` or `orbit64v2=`.
+    // An unlabeled token, or the retired `Orbit64:` label, is not a state.
+    // The token must end at whitespace, sentence punctuation, or the next
+    // hash parameter, and its value must fall in a registry range.
     for (const m of text.matchAll(
-      /\bOrbit64\s*[:=]\s*([A-P][A-Za-z0-9_-]*)(?![A-Za-z0-9_-])/gi,
-    )) {
-      const token = m[1],
-        size = { 5: 2, 12: 3, 27: 4, 43: 5 }[token.length];
-      if (size && /^[A-P]/.test(token))
-        add(m.index + m[0].lastIndexOf(token), m.index + m[0].length, {
-          kind: "state",
-          format: "Orbit64 candidate",
-          notation: token,
-          size,
-          confidence: "medium",
-        });
-    }
-    // Orbit64 V2 tokens look like arbitrary text and V1 decoders misread them, so
-    // only the label `orbit64v2:` selects them, the token must end at whitespace
-    // or sentence punctuation (no longer string with a valid prefix), and only inside a registry range.
-    // The label stays in the span, so CubeLab receives it with the token.
-    for (const m of text.matchAll(
-      /\borbit64v2\s*[:=]\s*([A-Za-z0-9_-]+)(?=[.,;:!?)\]}"'’”]*(?:\s|$))/gi,
+      /\borbit64v2\s*[:=]\s*([A-Za-z0-9_-]+)(?=[.,;:!?)\]}"'’”]*(?:\s|$|&))/gi,
     )) {
       const entry = orbit64v2.lookup(m[1]);
       if (entry)
@@ -839,7 +824,12 @@
       const params = new URLSearchParams(url.hash.slice(1));
       if (result.size && result.size !== 3)
         params.set("size", String(result.size));
-      if (result.setup) params.set("alg", cleanWhitespace(result.setup));
+      if (result.setupOrbit64) params.set("orbit64v2", result.setupOrbit64);
+      else if (result.setup) params.set("alg", cleanWhitespace(result.setup));
+      if (result.orbit64v2) {
+        params.delete("alg");
+        params.set("orbit64v2", result.notation);
+      }
       if (result.dialect) params.set("dialect", result.dialect);
       if (
         (result.lowercaseMode || settings.lowercaseMode) === "InnerSlice" &&
@@ -851,10 +841,79 @@
     }
     return url.href;
   }
+  /** Token after an `orbit64v2:` label, "" when the label is empty, null otherwise. */
+  function orbit64V2Token(value) {
+    if (typeof value !== "string") return null;
+    const match = /^orbit64v2:\s*([\s\S]*)$/i.exec(value.trim());
+    return match ? match[1].trim() : null;
+  }
+  /**
+   * A widget setup that is an Orbit64 V2 token.
+   * Null means the setup is not labeled. False means the label is present
+   * and the token is not in a registry range.
+   */
+  function setupToken(setup) {
+    const labeled = orbit64V2Token(setup);
+    if (labeled === null) return null;
+    if (!labeled) return false;
+    const entry = orbit64v2.lookup(labeled);
+    if (!entry) return false;
+    return {
+      token: labeled,
+      size: entry.n,
+      id: entry.id,
+      model: entry.model,
+      pose: entry.pose,
+    };
+  }
+  /**
+   * A CubeLab link or hash whose `orbit64v2` parameter is a registry token.
+   * The cube size is the registry size of that token.
+   */
+  function readCubeLabHash(value) {
+    if (typeof value !== "string") return null;
+    const trimmed = value.trim();
+    let params;
+    if (/^https:\/\//i.test(trimmed)) {
+      let url;
+      try {
+        url = new URL(trimmed);
+      } catch {
+        return null;
+      }
+      const path = url.pathname.replace(/\/+$/, "") || "/";
+      if (
+        url.hostname !== "wstein.github.io" ||
+        (path !== "/cubelab" && !path.startsWith("/cubelab/"))
+      )
+        return null;
+      params = new URLSearchParams(url.hash.slice(1));
+    } else if (trimmed.startsWith("#") || trimmed.startsWith("orbit64v2=")) {
+      params = new URLSearchParams(trimmed.replace(/^#/, ""));
+    } else return null;
+    if (!params.has("orbit64v2")) return null;
+    const token = params.get("orbit64v2") ?? "";
+    const entry = orbit64v2.lookup(token);
+    if (!entry) return null;
+    return {
+      kind: "state",
+      format: "Orbit64 V2 candidate",
+      notation: token,
+      source: `orbit64v2: ${token}`,
+      size: entry.n,
+      confidence: "medium",
+      orbit64v2: { id: entry.id, model: entry.model, pose: entry.pose },
+      start: 0,
+      end: trimmed.length,
+    };
+  }
   const api = {
     DEFAULTS,
     cleanWhitespace,
     normalize,
+    orbit64V2Token,
+    setupToken,
+    readCubeLabHash,
     parseMoves,
     parseSse,
     parseJaap,

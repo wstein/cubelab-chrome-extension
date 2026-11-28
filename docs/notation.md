@@ -9,23 +9,23 @@ become one space, repeated spaces collapse, and leading/trailing spaces are
 trimmed. This applies to links, setup parameters and tester output, not page
 text or the tester input. Parsing below is only for detection and metadata.
 
-| Input                                                           | Handling                                                                    |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `R U' F2`, `RUR'U'`, Unicode primes, `Ri`, dash-separated moves | Recognize syntax; preserve spelling with whitespace-only cleanup            |
-| `Rw`, `3Uw`, lowercase `r`, `2R`, `2-3Rw`, `M E S`, `x y z`     | Parse with size constraints; slice moves allowed on 3×3, 5×5 and 7×7        |
-| `(R U)3`, `[R,U]`, `[R: U2]`, nested groups and inverse repeats | Validate with a 2,000-move expansion limit; send original groups            |
-| Ruwix `F₂'` or actual HTML `<sub>2</sub>`                       | Preserve subscript notation (`<sub>` is extracted as Unicode)               |
-| Jaap `Rs`, `Ra`, `Rm`, `Rc`, and `(sequence)2`                  | Validate Jaap's slice/anti-slice notation; delegate the original expression |
-| SSE 2×2–5×5, including `WR`, `T3B`, `N2-3R`, and `S2-3R`        | Preserve the original expression, grouping and spelling; send `dialect=Sse` |
-| SSE / Singmaster / basic ACube cycles                           | Preserve cycles and orientation signs; use state input                      |
-| URFDLB strings, 24/54/96/150 facelets                           | Check counts, infer size, preserve face order                               |
-| WOGRBY colour strings and canonical cube nets                   | Check counts; preserve source order; configurable Western/Japanese scheme   |
-| Complete ACube positional states                                | Recognize 12 distinct edges + 8 distinct corners                            |
-| `cp: …; co: …` with optional `ep: …; eo: …`                     | Check coordinate lengths, ranges and permutation uniqueness                 |
-| Explicitly labelled `Orbit64: …`                                | Identify token-width candidates and send to CubeLab for actual validation   |
-| Explicitly labeled `orbit64v2: …` (or `=`)                      | Match a V2 registry range by length; send label and token to CubeLab        |
+| Input                                                           | Handling                                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `R U' F2`, `RUR'U'`, Unicode primes, `Ri`, dash-separated moves | Recognize syntax; preserve spelling with whitespace-only cleanup               |
+| `Rw`, `3Uw`, lowercase `r`, `2R`, `2-3Rw`, `M E S`, `x y z`     | Parse with size constraints; slice moves allowed on 3×3, 5×5 and 7×7           |
+| `(R U)3`, `[R,U]`, `[R: U2]`, nested groups and inverse repeats | Validate with a 2,000-move expansion limit; send original groups               |
+| Ruwix `F₂'` or actual HTML `<sub>2</sub>`                       | Preserve subscript notation (`<sub>` is extracted as Unicode)                  |
+| Jaap `Rs`, `Ra`, `Rm`, `Rc`, and `(sequence)2`                  | Validate Jaap's slice/anti-slice notation; delegate the original expression    |
+| SSE 2×2–5×5, including `WR`, `T3B`, `N2-3R`, and `S2-3R`        | Preserve the original expression, grouping and spelling; send `dialect=Sse`    |
+| SSE / Singmaster / basic ACube cycles                           | Preserve cycles and orientation signs; use state input                         |
+| URFDLB strings, 24/54/96/150 facelets                           | Check counts, infer size, preserve face order                                  |
+| WOGRBY colour strings and canonical cube nets                   | Check counts; preserve source order; configurable Western/Japanese scheme      |
+| Complete ACube positional states                                | Recognize 12 distinct edges + 8 distinct corners                               |
+| `cp: …; co: …` with optional `ep: …; eo: …`                     | Check coordinate lengths, ranges and permutation uniqueness                    |
+| `Orbit64: …`, or an unlabeled token of a former V1 width        | Not recognized. Widths 5, 12, 27, 43, 66, and 90 are not a state by themselves |
+| Explicitly labeled `orbit64v2: …` (or `=`)                      | Match a V2 registry range; link with CubeLab's `orbit64v2` hash parameter      |
 
-Orbit64 V2 tokens are a separate, incompatible format and are never detected without their `orbit64v2:` label, because a V1 decoder can misread an unlabeled one. A labeled token is reported as `Orbit64 V2 candidate` only when its length and value fall in a registry range of the V2 format draft (`FORMAT-V2.md` in flix-orbit64; cube sizes 2–15); nothing is decoded or validated here. CubeLab has no V2 parameter yet, so the link uses the existing `alg` mechanism with the label kept in the text (`#alg=orbit64v2: <token>`); the format value stays inside the extension.
+Orbit64 V2 tokens are never detected without their `orbit64v2:` or `orbit64v2=` label. A labeled token is reported as `Orbit64 V2 candidate` only when its length and value fall in a registry range (`FORMAT-V2.md` in flix-orbit64; cube sizes 2–15); nothing is decoded here. On the default CubeLab host the link is `#orbit64v2=<token>`, with the cube size of the registry entry. The token characters are not rewritten. A custom destination still receives the labeled text through `{notation}`.
 
 State detection does **not** prove physical solvability. Numbered SSE wing/centre cycles are detected on 4×4/5×5 and sent unchanged to Setup. See [SSE_NOTATION.md](SSE_NOTATION.md) for supported indices and a known upstream cycle-application bug in CubeLab `07911e6`. Marked-centre orientations are preserved as metadata, not rendered as logo rotations.
 

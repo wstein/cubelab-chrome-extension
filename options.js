@@ -57,11 +57,15 @@
     }
   };
   $("test").onclick = () => {
-    const results = D.detect($("notation").value, {
-      minMoves: 1,
-      cubeContext: true,
-      size: Number($("testSize").value) || undefined,
-    });
+    const text = $("notation").value;
+    const fromHash = D.readCubeLabHash(text);
+    const results = fromHash
+      ? [fromHash]
+      : D.detect(text, {
+          minMoves: 1,
+          cubeContext: true,
+          size: Number($("testSize").value) || undefined,
+        });
     $("results").replaceChildren();
     if (!results.length) {
       $("results").textContent =
@@ -74,7 +78,9 @@
       a.href = D.makeURL(r, settings);
       a.target = "_blank";
       a.rel = "noopener noreferrer";
-      a.textContent = `Open ${r.size}×${r.size}${r.format === "SSE" ? " SSE" : ""} ${r.kind} in CubeLab`;
+      const kind =
+        r.format === "Orbit64 V2 candidate" ? "Orbit64 token" : r.kind;
+      a.textContent = `Open ${r.size}×${r.size}${r.format === "SSE" ? " SSE" : ""} ${kind} in CubeLab`;
       p.append(`${D.cleanWhitespace(r.source ?? r.notation)}\n`, a);
       $("results").append(p);
     }

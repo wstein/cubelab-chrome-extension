@@ -23,7 +23,9 @@ Moves go to `/cubelab/workbench#moves=â€¦`; states/cycles go to `/cubelab/#alg=â
 
 ## Orbit64 V2 candidates
 
-A token labeled `orbit64v2: <token>` (or `=`) that falls in a registry range is sent as `#alg=<label as written>: <token>`, for example `#alg=orbit64v2: AAAAA`, with whitespace cleaned up like all other notation. The label stays so that a V1 decoder cannot take the token for a V1 state. The `size` fragment parameter carries the cube size of the registry entry. CubeLab does not parse the label yet and caps the size at 2..5, so V2 badges are forward-looking until CubeLab supports them. The link format will not change when it does.
+A token labeled `orbit64v2: <token>` (or `=`) that falls in a registry range is sent as `#orbit64v2=<token>`, for example `#orbit64v2=AAAAA`. The parameter value is the token, not the label. `alg` is omitted, so a V2 token is not placed in the setup field that CubeLab also uses for moves. The `size` fragment parameter carries the registry cube size when it is not 3. A widget setup with the same label uses `orbit64v2` instead of `alg`. A labeled setup whose token is not in a registry range, or whose size differs from the moves, suppresses the link.
+
+`readCubeLabHash` reads that parameter back from a `https://wstein.github.io/cubelab` URL or from a raw `#orbit64v2=` hash. The notation tester uses it before the ordinary detector. CubeLab's own hash reader treats a present `orbit64v2` parameter as the setup and ignores `alg`.
 
 ## CubeLab self-exclusion
 
